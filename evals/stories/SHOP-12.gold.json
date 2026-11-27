@@ -1,0 +1,30 @@
+{
+  "reviewed": false,
+  "criteria": {
+    "AC1": {
+      "sources": [
+        "coupons#coupon-types"
+      ],
+      "facts": [
+        "50%",
+        "$0.00"
+      ]
+    },
+    "AC2": {
+      "sources": [
+        "coupons#applying-a-coupon"
+      ],
+      "facts": [
+        "This coupon has expired"
+      ]
+    },
+    "AC3": {
+      "sources": [
+        "coupons#applying-a-coupon"
+      ],
+      "facts": [
+        "Coupon replaced"
+      ]
+    }
+  }
+}

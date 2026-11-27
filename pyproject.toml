@@ -1,0 +1,27 @@
+[project]
+name = "ai-test-case-study"
+version = "0.1.0"
+description = "Case study: an LLM drafts Gherkin test cases from user stories, grounded in a product wiki (RAG), and an eval suite measures how good they are."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "fastembed>=0.9.1",
+    "httpx>=0.27",
+    "pydantic>=2.7",
+    "qdrant-client>=1.20.0",
+]
+
+[project.scripts]
+ai-test-case-study = "ai_test_case_study.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_classes = ["*Tests"]  # models named TestCase/TestStep are not test classes

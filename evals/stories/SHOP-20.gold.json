@@ -1,0 +1,28 @@
+{
+  "reviewed": false,
+  "criteria": {
+    "AC1": {
+      "sources": [
+        "accounts#login"
+      ],
+      "facts": [
+        "Invalid email or password"
+      ]
+    },
+    "AC2": {
+      "sources": [
+        "accounts#login"
+      ],
+      "facts": [
+        "Too many attempts",
+        "15 minutes"
+      ]
+    },
+    "AC3": {
+      "sources": [
+        "accounts#login"
+      ],
+      "facts": []
+    }
+  }
+}

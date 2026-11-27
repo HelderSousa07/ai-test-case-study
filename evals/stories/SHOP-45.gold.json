@@ -1,0 +1,31 @@
+{
+  "reviewed": false,
+  "criteria": {
+    "AC1": {
+      "sources": [
+        "orders-returns#returns"
+      ],
+      "facts": [
+        "30 days"
+      ]
+    },
+    "AC2": {
+      "sources": [
+        "orders-returns#returns"
+      ],
+      "facts": [
+        "Final sale",
+        "gift card"
+      ]
+    },
+    "AC3": {
+      "sources": [
+        "orders-returns#returns"
+      ],
+      "facts": [
+        "$5.99",
+        "damaged"
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "reviewed": false,
+  "criteria": {
+    "AC1": {
+      "sources": [
+        "cart#adding-products"
+      ],
+      "facts": [
+        "Maximum 10 units per product"
+      ]
+    },
+    "AC2": {
+      "sources": [
+        "cart#cart-persistence"
+      ],
+      "facts": []
+    },
+    "AC3": {
+      "sources": [
+        "cart#prices-and-stock-changes"
+      ],
+      "facts": [
+        "Out of stock"
+      ]
+    }
+  }
+}

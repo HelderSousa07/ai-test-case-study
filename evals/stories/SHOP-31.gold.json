@@ -1,0 +1,31 @@
+{
+  "reviewed": false,
+  "criteria": {
+    "AC1": {
+      "sources": [
+        "shipping#shipping-options"
+      ],
+      "facts": [
+        "$5.99",
+        "$14.99",
+        "Store pickup"
+      ]
+    },
+    "AC2": {
+      "sources": [
+        "shipping#shipping-options"
+      ],
+      "facts": [
+        "$50"
+      ]
+    },
+    "AC3": {
+      "sources": [
+        "shipping#delivery-address"
+      ],
+      "facts": [
+        "PO Box"
+      ]
+    }
+  }
+}
