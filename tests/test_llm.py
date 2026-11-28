@@ -40,6 +40,12 @@ def test_chat_completions_providers(provider):
     assert seen["headers"]["authorization"] == f"Bearer test-{llm.KEYS[provider]}"
 
 
+def test_gpt_oss_runs_with_low_reasoning_effort():
+    client, seen = fake_api({"choices": [{"message": {"content": "ok"}}]})
+    llm.make_llm("groq/openai/gpt-oss-120b", client)("hi")
+    assert seen["body"]["reasoning_effort"] == "low"
+
+
 def test_cut_off_answer_is_an_api_error():
     client, _ = fake_api({"choices": [{"finish_reason": "length", "message": {"content": '{"test_cases": [{"ti'}}]})
     with pytest.raises(RuntimeError, match="output token limit"):

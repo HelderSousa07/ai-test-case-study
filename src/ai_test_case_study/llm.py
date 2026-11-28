@@ -17,6 +17,9 @@ CHAT_URLS = {
     "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     "groq": "https://api.groq.com/openai/v1/chat/completions",  # free tier, open-weight models
 }
+# shortcut: on Groq's free tier (8,000 tokens/min) gpt-oss at its default reasoning effort runs out of tokens
+# mid-answer; low effort fits. Drop it on a paid tier.
+EXTRA_BODY = {"openai/gpt-oss-120b": {"reasoning_effort": "low"}}
 TIMEOUT = 300  # seconds; a full set of test cases can take a while
 RETRY_STATUS = {429, 500, 502, 503, 504}
 ATTEMPTS = 4  # waits 10s, 20s, 40s between them unless the API says how long
@@ -77,7 +80,7 @@ def make_llm(model: str, client: httpx.Client | None = None) -> LLM:
         data = post(
             CHAT_URLS[provider],
             {"Authorization": f"Bearer {key}"},
-            {"model": name, "messages": [{"role": "user", "content": prompt}]},
+            {"model": name, "messages": [{"role": "user", "content": prompt}]} | EXTRA_BODY.get(name, {}),
         )
         choice = data["choices"][0]
         if choice.get("finish_reason") == "length":  # a cut-off answer is the provider's limit, not the model's quality
