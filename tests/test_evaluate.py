@@ -110,6 +110,7 @@ def test_run_records_a_failing_model_and_keeps_going():
     assert rows[2]["api_error"] and rows[2]["error"] == 'gemini/x returned HTTP 503: [{ "error": "busy" }]'
     text = evaluate.report(rows, suite)
     assert "| v2 | mock | 100% |" in text and "## Errors" in text and "Warning" not in text
+    assert "gold not reviewed yet for S-1" in evaluate.report(rows, [(STORY, GOLD)])  # draft gold is flagged
     assert "| v2 | broken | 0% |" in text  # invalid output counts as a failure
     assert "| v2 | down | n/a |" in text and text.rstrip().endswith('[{ "error": "busy" }]')  # outage does not
 
@@ -122,7 +123,7 @@ def test_cli_evaluate_end_to_end(tmp_path, monkeypatch, embed):
               "--db", db, "--prompt", "v1", "v2", "--out", str(out)])  # fmt: skip
     text = out.read_text(encoding="utf-8")
     assert "| v1 | mock |" in text and "| v2 | mock |" in text
-    assert "gold not reviewed" in text
+    assert "gold not reviewed" not in text  # the shipped gold is reviewed
     assert text.count("| mock | SHOP-") == 10  # 2 prompts x 5 stories
 
 
