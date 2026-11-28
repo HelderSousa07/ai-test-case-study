@@ -11,7 +11,7 @@ Plan and decisions: `PLANO.md`.
 - `src/ai_test_case_study/story.py`: parses a user story from Markdown.
 - `src/ai_test_case_study/wiki.py`: wiki chunks, embeddings, local Qdrant (ingest/search).
 - `src/ai_test_case_study/generate.py` + `prompts/`: retrieval per criterion, prompt, LLM output validation with one retry, mock LLM.
-- `src/ai_test_case_study/llm.py`: Claude/GPT/Gemini over plain HTTP (no LiteLLM: compromised on PyPI in 2026).
+- `src/ai_test_case_study/llm.py`: Claude/GPT/Gemini/Groq over plain HTTP (no LiteLLM: compromised on PyPI in 2026).
 - `src/ai_test_case_study/export.py`: json, md, csv.
 - `src/ai_test_case_study/evaluate.py`: deterministic eval metrics and Markdown report.
 - `src/ai_test_case_study/cli.py`: `ingest`, `generate`, `evaluate`.

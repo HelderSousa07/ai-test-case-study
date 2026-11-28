@@ -53,7 +53,7 @@ flowchart LR
     S["User story<br/>(Markdown)"] --> R[Search the wiki<br/>once per criterion]
     W[("Product wiki")] -->|"ingest: one chunk per section,<br/>local embeddings + Qdrant"| R
     R --> P["Prompt<br/>story + criteria + excerpts"]
-    P --> L{{"LLM<br/>mock / Claude / GPT / Gemini"}}
+    P --> L{{"LLM<br/>mock / Claude / GPT / Gemini / Groq"}}
     L --> V{"Valid cases?<br/>schema + known criteria<br/>+ Given/When/Then"}
     V -->|"no: one retry with the error"| L
     V -->|yes| O["Draft cases with sources<br/>JSON / Markdown / CSV"]
@@ -65,19 +65,22 @@ flowchart LR
 
 ## Results
 
-Gemini 3.5 Flash (free tier) on the five eval stories, 2026-11-28. `no-wiki` is the story-only baseline: a careful QA prompt that asks for exact messages and values, without the wiki. `v1` and `v2` are two versions of the prompt with the wiki excerpts. A mock model that only restates the criteria is the floor. Full report: [`evals/report.md`](evals/report.md). The gold is a draft that has not been reviewed yet.
+Two models from different vendors, both on free tiers: Gemini 3.5 Flash and gpt-oss-120b (open weights, on Groq, low reasoning effort to fit the free tier), on the five eval stories, 2026-11-28. `no-wiki` is the story-only baseline: a careful QA prompt that asks for exact messages and values, without the wiki. `v1` and `v2` are two versions of the prompt with the wiki excerpts. A mock model that only restates the criteria is the floor. Full reports: [`evals/report.md`](evals/report.md) (Gemini and mock) and [`evals/report-groq.md`](evals/report-groq.md). The gold is a draft that has not been reviewed yet.
 
 | Prompt | Model | Stories scored | Criteria covered | Expected sources | Expected facts | Duplicates | Cases |
 |---|---|---|---|---|---|---|---|
 | no-wiki | gemini-3.5-flash | 5 / 5 | 100% | 0% | 53% | 0% | 48 |
+| no-wiki | gpt-oss-120b (Groq) | 5 / 5 | 100% | 0% | 49% | 0% | 44 |
 | v1 | gemini-3.5-flash | 5 / 5 | 100% | 100% | 95% | 0% | 34 |
+| v1 | gpt-oss-120b (Groq) | 5 / 5 | 100% | 100% | 91% | 0% | 40 |
 | v2 | gemini-3.5-flash | 2 / 5 | 100% | 100% | 100% | 0% | 19 |
+| v2 | gpt-oss-120b (Groq) | 5 / 5 | 100% | 100% | 100% | 0% | 56 |
 | v1 | mock (floor) | 5 / 5 | 100% | 67% | 15% | 0% | 30 |
 
 - Both covered every criterion. The gap is not coverage of the story; it is coverage of the **rules**.
-- Without the wiki, Gemini found about half the expected facts (53%): the ones already in the story and the ones easy to guess. With the wiki, 95-100%.
+- Without the wiki, both models found about half the expected facts (53% and 49%): the ones already in the story and the ones easy to guess. With the wiki, 91-100%. Same result on two different models: the gain comes from the context, not from the model.
 - Without the wiki, no case can say where its expected result comes from, so the reviewer has to check every one against the whole documentation.
-- `v2` was cut short by the free tier's daily quota (3 of 5 stories got HTTP 429). API errors are kept out of the averages.
+- `v2` on Gemini was cut short by the free tier's daily quota (3 of 5 stories got HTTP 429). API errors are kept out of the averages.
 
 ## Lessons for QA teams
 
@@ -102,7 +105,7 @@ uv run ai-test-case-study generate tests/fixtures/story.md --format md
 
 The first `ingest` downloads the embedding model (about 70 MB) once.
 
-**A real model:** copy `.env.example` to `.env`, fill in the provider you use and pass `--model`, for example `gemini/gemini-3.5-flash` (Gemini has a free tier) or `anthropic/claude-opus-5-5`. `--lang pt` writes the cases in Portuguese. `--prompt no-wiki` runs the story-only baseline, to compare with your own eyes. Rate limits and temporary outages (HTTP 429/5xx) are retried with backoff.
+**A real model:** copy `.env.example` to `.env`, fill in the provider you use and pass `--model`, for example `gemini/gemini-3.5-flash` or `groq/openai/gpt-oss-120b` (both have a free tier) or `anthropic/claude-opus-5-5`. `--lang pt` writes the cases in Portuguese. `--prompt no-wiki` runs the story-only baseline, to compare with your own eyes. Rate limits and temporary outages (HTTP 429/5xx) are retried with backoff.
 
 ```bash
 uv run ai-test-case-study generate tests/fixtures/story.md --model gemini/gemini-3.5-flash --format md
@@ -115,6 +118,7 @@ uv run ai-test-case-study generate tests/fixtures/story.md --model gemini/gemini
 
 ```bash
 uv run ai-test-case-study evaluate --prompt no-wiki v1 v2 --models mock gemini/gemini-3.5-flash --out evals/report.md
+uv run ai-test-case-study evaluate --prompt no-wiki v1 v2 --models groq/openai/gpt-oss-120b --out evals/report-groq.md
 ```
 
 The five stories in [`evals/stories/`](evals/stories/) cover coupons, login, shipping, returns and the cart.
@@ -134,7 +138,7 @@ The same output always gets the same score. API errors (outage, quota) are repor
 ## Design decisions
 
 - **Deterministic metrics first.** An LLM judge is optional, not the base: it costs money, changes between runs and needs its own evaluation.
-- **No LiteLLM.** Its PyPI package was compromised twice in 2026 with credential stealers. Claude is called through the Messages API and GPT/Gemini through the chat completions format, all with `httpx`.
+- **No LiteLLM.** Its PyPI package was compromised twice in 2026 with credential stealers. Claude is called through the Messages API and GPT/Gemini/Groq through the chat completions format, all with `httpx`.
 - **Everything local except the LLM:** embeddings with fastembed, Qdrant in local mode, no server.
 - **Mock by default.** The pipeline and the eval are tested in CI without keys or network.
 - **Known shortcuts are marked in the code** with `shortcut:` comments.
