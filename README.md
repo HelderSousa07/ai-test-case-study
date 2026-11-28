@@ -65,22 +65,21 @@ flowchart LR
 
 ## Results
 
-Two models from different vendors, both on free tiers: Gemini 3.5 Flash and gpt-oss-120b (open weights, on Groq, low reasoning effort to fit the free tier), on the five eval stories, 2026-11-28. `no-wiki` is the story-only baseline: a careful QA prompt that asks for exact messages and values, without the wiki. `v1` and `v2` are two versions of the prompt with the wiki excerpts. A mock model that only restates the criteria is the floor. Full reports: [`evals/report.md`](evals/report.md) (Gemini and mock) and [`evals/report-groq.md`](evals/report-groq.md). The gold is a draft that has not been reviewed yet.
+Two models from different vendors, both on free tiers: Gemini 3.5 Flash and gpt-oss-120b (open weights, on Groq, low reasoning effort to fit the free tier), on the five eval stories, 2026-11-28. `no-wiki` is the story-only baseline: a careful QA prompt that asks for exact messages and values, without the wiki. `v1` and `v2` are two versions of the prompt with the wiki excerpts. A mock model that only restates the criteria is the floor. Full reports: [`evals/report.md`](evals/report.md) (Gemini and mock) and [`evals/report-groq.md`](evals/report-groq.md).
 
 | Prompt | Model | Stories scored | Criteria covered | Expected sources | Expected facts | Duplicates | Cases |
 |---|---|---|---|---|---|---|---|
-| no-wiki | gemini-3.5-flash | 5 / 5 | 100% | 0% | 53% | 0% | 48 |
-| no-wiki | gpt-oss-120b (Groq) | 5 / 5 | 100% | 0% | 49% | 0% | 44 |
-| v1 | gemini-3.5-flash | 5 / 5 | 100% | 100% | 95% | 0% | 34 |
-| v1 | gpt-oss-120b (Groq) | 5 / 5 | 100% | 100% | 91% | 0% | 40 |
-| v2 | gemini-3.5-flash | 2 / 5 | 100% | 100% | 100% | 0% | 19 |
-| v2 | gpt-oss-120b (Groq) | 5 / 5 | 100% | 100% | 100% | 0% | 56 |
-| v1 | mock (floor) | 5 / 5 | 100% | 67% | 15% | 0% | 30 |
+| no-wiki | gemini-3.5-flash | 5 / 5 | 100% | 0% | 37% | 0% | 47 |
+| no-wiki | gpt-oss-120b (Groq) | 5 / 5 | 100% | 0% | 37% | 0% | 42 |
+| v1 | gemini-3.5-flash | 5 / 5 | 100% | 100% | 96% | 0% | 37 |
+| v1 | gpt-oss-120b (Groq) | 5 / 5 | 100% | 100% | 88% | 0% | 35 |
+| v2 | gemini-3.5-flash | 5 / 5 | 100% | 95% | 96% | 2% | 52 |
+| v2 | gpt-oss-120b (Groq) | 5 / 5 | 100% | 100% | 96% | 0% | 55 |
+| v1 | mock (floor) | 5 / 5 | 100% | 63% | 4% | 0% | 30 |
 
 - Both covered every criterion. The gap is not coverage of the story; it is coverage of the **rules**.
-- Without the wiki, both models found about half the expected facts (53% and 49%): the ones already in the story and the ones easy to guess. With the wiki, 91-100%. Same result on two different models: the gain comes from the context, not from the model.
+- Without the wiki, both models found about a third of the expected facts (37% each): the ones already in the story and the ones easy to guess. With the wiki, 88-96%. Same result on two different models: the gain comes from the context, not from the model.
 - Without the wiki, no case can say where its expected result comes from, so the reviewer has to check every one against the whole documentation.
-- `v2` on Gemini was cut short by the free tier's daily quota (3 of 5 stories got HTTP 429). API errors are kept out of the averages.
 
 ## Lessons for QA teams
 

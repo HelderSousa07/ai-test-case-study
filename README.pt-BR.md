@@ -65,22 +65,21 @@ flowchart LR
 
 ## Resultados
 
-Dois modelos de empresas diferentes, ambos em cota gratuita: Gemini 3.5 Flash e gpt-oss-120b (modelo aberto, no Groq, com raciocínio em nível baixo para caber na cota gratuita), nas cinco histórias da avaliação, 28/11/2026. `no-wiki` é a linha de base só com a história: um prompt cuidadoso de QA que pede mensagens e valores exatos, sem a wiki. `v1` e `v2` são duas versões do prompt com os trechos da wiki. Um modelo simulado que só repete os critérios é o piso. Relatórios completos: [`evals/report.md`](evals/report.md) (Gemini e mock) e [`evals/report-groq.md`](evals/report-groq.md). O gabarito é um rascunho que ainda não foi revisado.
+Dois modelos de empresas diferentes, ambos em cota gratuita: Gemini 3.5 Flash e gpt-oss-120b (modelo aberto, no Groq, com raciocínio em nível baixo para caber na cota gratuita), nas cinco histórias da avaliação, 28/11/2026. `no-wiki` é a linha de base só com a história: um prompt cuidadoso de QA que pede mensagens e valores exatos, sem a wiki. `v1` e `v2` são duas versões do prompt com os trechos da wiki. Um modelo simulado que só repete os critérios é o piso. Relatórios completos: [`evals/report.md`](evals/report.md) (Gemini e mock) e [`evals/report-groq.md`](evals/report-groq.md).
 
 | Prompt | Modelo | Histórias avaliadas | Critérios cobertos | Fontes esperadas | Fatos esperados | Duplicados | Casos |
 |---|---|---|---|---|---|---|---|
-| no-wiki | gemini-3.5-flash | 5 / 5 | 100% | 0% | 53% | 0% | 48 |
-| no-wiki | gpt-oss-120b (Groq) | 5 / 5 | 100% | 0% | 49% | 0% | 44 |
-| v1 | gemini-3.5-flash | 5 / 5 | 100% | 100% | 95% | 0% | 34 |
-| v1 | gpt-oss-120b (Groq) | 5 / 5 | 100% | 100% | 91% | 0% | 40 |
-| v2 | gemini-3.5-flash | 2 / 5 | 100% | 100% | 100% | 0% | 19 |
-| v2 | gpt-oss-120b (Groq) | 5 / 5 | 100% | 100% | 100% | 0% | 56 |
-| v1 | mock (piso) | 5 / 5 | 100% | 67% | 15% | 0% | 30 |
+| no-wiki | gemini-3.5-flash | 5 / 5 | 100% | 0% | 37% | 0% | 47 |
+| no-wiki | gpt-oss-120b (Groq) | 5 / 5 | 100% | 0% | 37% | 0% | 42 |
+| v1 | gemini-3.5-flash | 5 / 5 | 100% | 100% | 96% | 0% | 37 |
+| v1 | gpt-oss-120b (Groq) | 5 / 5 | 100% | 100% | 88% | 0% | 35 |
+| v2 | gemini-3.5-flash | 5 / 5 | 100% | 95% | 96% | 2% | 52 |
+| v2 | gpt-oss-120b (Groq) | 5 / 5 | 100% | 100% | 96% | 0% | 55 |
+| v1 | mock (piso) | 5 / 5 | 100% | 63% | 4% | 0% | 30 |
 
 - Os dois cobriram todos os critérios. A diferença não está na cobertura da história, e sim na cobertura das **regras**.
-- Sem a wiki, os dois modelos encontraram cerca de metade dos fatos esperados (53% e 49%): os que já estão na história e os fáceis de adivinhar. Com a wiki, de 91% a 100%. O mesmo resultado em dois modelos diferentes: o ganho vem do contexto, não do modelo.
+- Sem a wiki, os dois modelos encontraram cerca de um terço dos fatos esperados (37% cada): os que já estão na história e os fáceis de adivinhar. Com a wiki, de 88% a 96%. O mesmo resultado em dois modelos diferentes: o ganho vem do contexto, não do modelo.
 - Sem a wiki, nenhum caso diz de onde vem o resultado esperado, então quem revisa precisa conferir cada um contra a documentação inteira.
-- O `v2` no Gemini parou na cota diária gratuita (3 das 5 histórias receberam HTTP 429). Erros de API ficam fora das médias.
 
 ## Lições para times de QA
 

@@ -1,5 +1,5 @@
 {
-  "reviewed": false,
+  "reviewed": true,
   "criteria": {
     "AC1": {
       "sources": [
@@ -20,7 +20,7 @@
         "cart#prices-and-stock-changes"
       ],
       "facts": [
-        "Out of stock"
+        "excluded from checkout"
       ]
     }
   }

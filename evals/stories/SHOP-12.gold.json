@@ -1,13 +1,15 @@
 {
-  "reviewed": false,
+  "reviewed": true,
   "criteria": {
     "AC1": {
       "sources": [
-        "coupons#coupon-types"
+        "coupons#coupon-types",
+        "coupons#restrictions"
       ],
       "facts": [
         "50%",
-        "$0.00"
+        "$0.00",
+        "Minimum order of $"
       ]
     },
     "AC2": {
