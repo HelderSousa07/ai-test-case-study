@@ -23,7 +23,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     gen.add_argument("--lang", default="en", choices=sorted(generate.LANGUAGES), help="test case language")
     gen.add_argument("--format", default="json", choices=list(export.FORMATS), help="output format (default: json)")
-    gen.add_argument("--prompt", default="v2", help="bundled prompt name (v1, v2) or a file path (default: v2)")
+    gen.add_argument("--prompt", default="v2", help="bundled prompt name (no-wiki, v1, v2) or a file path (default: v2)")
     gen.add_argument("--out", help="file to write; prints to the screen when omitted")
 
     ev = commands.add_parser("evaluate", help="Score prompts and models on the eval stories; writes a Markdown report.")
@@ -49,8 +49,8 @@ def run(args: argparse.Namespace) -> None:
         llm.load_dotenv()
         story = load_story(args.story)
         call = None if args.model == "mock" else llm.make_llm(args.model)  # fails on a missing key before the slow search
-        context = generate.retrieve(story, args.db, wiki.fastembed_embedder())
         template = generate.resolve_prompt(args.prompt)
+        context = {} if template.stem == generate.NO_WIKI else generate.retrieve(story, args.db, wiki.fastembed_embedder())
         cases = generate.generate(story, context, call or generate.mock_llm(story, context), args.lang, template)
         text = export.FORMATS[args.format](story, cases)
         if not args.out:

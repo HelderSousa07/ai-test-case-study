@@ -126,6 +126,20 @@ def test_cli_evaluate_end_to_end(tmp_path, monkeypatch, embed):
     assert text.count("| mock | SHOP-") == 10  # 2 prompts x 5 stories
 
 
+def test_no_wiki_prompt_gets_no_excerpts():
+    seen, prompts = [], []
+
+    def make(model, story, ctx):
+        seen.append(ctx)
+        llm = generate.mock_llm(story, ctx)
+        return lambda prompt: prompts.append(prompt) or llm(prompt)
+
+    context = {"AC1": [{"id": "coupons#coupon-types", "text": "SAVE10 gives 10% off"}], "AC2": []}
+    rows = evaluate.run([(STORY, GOLD)], {"S-1": context}, [generate.resolve_prompt("no-wiki")], ["mock"], make, WIKI_IDS)
+    assert seen == [{}] and "SAVE10" not in prompts[0] and "{" + "criteria}" not in prompts[0]
+    assert rows[0]["prompt"] == "no-wiki" and rows[0]["traceable"] == 0.0  # no sources to cite
+
+
 def test_prompt_names_resolve_to_bundled_files():
     assert generate.resolve_prompt("v2").name == "v2.md"
     with pytest.raises(ValueError, match="not found"):

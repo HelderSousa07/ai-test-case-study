@@ -94,7 +94,7 @@ def run(
     for prompt in prompts:
         for model in models:
             for story, gold in suite:
-                context, calls = contexts[story.key], 0
+                context, calls = {} if prompt.stem == generate.NO_WIKI else contexts[story.key], 0
                 llm = make_llm(model, story, context)
 
                 def counted(text: str, llm=llm) -> str:

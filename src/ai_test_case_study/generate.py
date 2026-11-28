@@ -14,6 +14,7 @@ LLM = Callable[[str], str]  # prompt in, raw text out
 Context = dict[str, list[dict]]  # criterion id -> wiki chunks, best first
 DEFAULT_PROMPT = Path(__file__).parent / "prompts" / "v2.md"
 LANGUAGES = {"en": "English", "pt": "Brazilian Portuguese"}
+NO_WIKI = "no-wiki"  # the baseline prompt: the story alone, as when a QA pastes it into a chat, no wiki excerpts
 
 
 def retrieve(story: UserStory, db_path: str | Path, embed: Embedder, k: int = 3) -> Context:
