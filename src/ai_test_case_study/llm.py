@@ -11,10 +11,11 @@ import httpx
 
 from .generate import LLM
 
-KEYS = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
+KEYS = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY"}
 CHAT_URLS = {
     "openai": "https://api.openai.com/v1/chat/completions",
     "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    "groq": "https://api.groq.com/openai/v1/chat/completions",  # free tier, open-weight models
 }
 TIMEOUT = 300  # seconds; a full set of test cases can take a while
 RETRY_STATUS = {429, 500, 502, 503, 504}
@@ -34,7 +35,7 @@ def load_dotenv(path: str | Path = ".env") -> None:
 
 
 def make_llm(model: str, client: httpx.Client | None = None) -> LLM:
-    """model is 'provider/name', e.g. anthropic/claude-opus-5-5, openai/<model>, gemini/<model>."""
+    """model is 'provider/name', e.g. anthropic/claude-opus-5-5, openai/<model>, gemini/<model>, groq/openai/gpt-oss-120b."""
     provider, _, name = model.partition("/")
     if provider not in KEYS or not name:
         raise ValueError(f"Model must be provider/name with provider in {sorted(KEYS)}; got {model!r}")
@@ -78,6 +79,9 @@ def make_llm(model: str, client: httpx.Client | None = None) -> LLM:
             {"Authorization": f"Bearer {key}"},
             {"model": name, "messages": [{"role": "user", "content": prompt}]},
         )
-        return data["choices"][0]["message"]["content"] or ""
+        choice = data["choices"][0]
+        if choice.get("finish_reason") == "length":  # a cut-off answer is the provider's limit, not the model's quality
+            raise RuntimeError(f"{model} stopped at its output token limit before finishing the answer")
+        return choice["message"]["content"] or ""
 
     return claude if provider == "anthropic" else chat

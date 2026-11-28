@@ -31,12 +31,19 @@ def test_claude_uses_the_messages_api():
     assert seen["body"]["model"] == "claude-opus-5-5" and seen["body"]["messages"][0]["content"] == "hi"
 
 
-@pytest.mark.parametrize("provider", ["openai", "gemini"])
-def test_gpt_and_gemini_use_chat_completions(provider):
+@pytest.mark.parametrize("provider", ["openai", "gemini", "groq"])
+def test_chat_completions_providers(provider):
     client, seen = fake_api({"choices": [{"message": {"content": "ok"}}]})
-    assert llm.make_llm(f"{provider}/some-model", client)("hi") == "ok"
+    assert llm.make_llm(f"{provider}/vendor/some-model", client)("hi") == "ok"
+    assert seen["body"]["model"] == "vendor/some-model"  # Groq model ids have a slash
     assert seen["url"] == llm.CHAT_URLS[provider]
     assert seen["headers"]["authorization"] == f"Bearer test-{llm.KEYS[provider]}"
+
+
+def test_cut_off_answer_is_an_api_error():
+    client, _ = fake_api({"choices": [{"finish_reason": "length", "message": {"content": '{"test_cases": [{"ti'}}]})
+    with pytest.raises(RuntimeError, match="output token limit"):
+        llm.make_llm("groq/vendor/m", client)("hi")
 
 
 def test_claude_refusal_is_an_error():
