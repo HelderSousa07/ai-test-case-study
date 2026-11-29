@@ -1,0 +1,13 @@
+{
+  "reviewed": false,
+  "criterion_id": null,
+  "expected_facts": [],
+  "note_facts": [
+    "badge",
+    "reload"
+  ],
+  "environment_facts": [
+    "Firefox 133",
+    "Ubuntu"
+  ]
+}

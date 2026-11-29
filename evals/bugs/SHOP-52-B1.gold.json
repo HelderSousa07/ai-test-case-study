@@ -1,0 +1,15 @@
+{
+  "reviewed": false,
+  "criterion_id": "AC2",
+  "expected_facts": [
+    "10"
+  ],
+  "note_facts": [
+    "Running Socks",
+    "13"
+  ],
+  "environment_facts": [
+    "Android",
+    "Pixel 8"
+  ]
+}

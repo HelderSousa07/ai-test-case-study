@@ -1,0 +1,13 @@
+{
+  "reviewed": false,
+  "criterion_id": "AC1",
+  "expected_facts": [
+    "generic"
+  ],
+  "note_facts": [
+    "No account found for this email",
+    "Wrong password",
+    "nobody@shopdemo.test"
+  ],
+  "environment_facts": []
+}

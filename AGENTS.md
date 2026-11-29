@@ -18,6 +18,7 @@ Plan and decisions: `PLANO.md`.
 - `src/ai_test_case_study/evaluate.py`: deterministic eval metrics and Markdown report.
 - `src/ai_test_case_study/cli.py`: `ingest`, `generate`, `evaluate`.
 - `evals/stories/`: eval stories, each with a `<KEY>.gold.json` (expected wiki sources and facts per criterion). Gold is drafted by the agent and reviewed by Helder: set `"reviewed": true` only after that review.
+- `evals/bugs/`: QA bug notes (`<KEY>-B<n>.md`), each with a `.gold.json` (violated criterion, facts expected in the expected result, note facts that must not be lost, environment facts). Same review rule as the story gold.
 - `tests/`: pytest; `tests/fixtures/` holds a sample story.
 
 ## Rules

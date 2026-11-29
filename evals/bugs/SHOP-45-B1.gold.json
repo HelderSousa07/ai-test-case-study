@@ -1,0 +1,17 @@
+{
+  "reviewed": false,
+  "criterion_id": "AC3",
+  "expected_facts": [
+    "$39.90"
+  ],
+  "note_facts": [
+    "ORD-10482",
+    "$33.91",
+    "$5.99",
+    "Arrived damaged"
+  ],
+  "environment_facts": [
+    "Chrome 131",
+    "macOS"
+  ]
+}

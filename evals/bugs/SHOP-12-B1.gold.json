@@ -1,0 +1,18 @@
+{
+  "reviewed": false,
+  "criterion_id": "AC2",
+  "expected_facts": [
+    "This coupon has expired"
+  ],
+  "note_facts": [
+    "SUMMER10",
+    "Coupon applied",
+    "$35.82",
+    "POST /api/coupons/apply"
+  ],
+  "environment_facts": [
+    "Chrome 131",
+    "Windows 11",
+    "staging"
+  ]
+}

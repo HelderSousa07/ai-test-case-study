@@ -115,3 +115,15 @@ def test_cli_bug_writes_markdown_for_review(tmp_path, capsys):
     text = out.read_text(encoding="utf-8")
     assert "## Steps to reproduce" in text and "SHOP-12" in text and "- checkout.png" in text
     assert "review and edit" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "evals" / "bugs").glob("*.md")), ids=lambda p: p.stem)
+def test_eval_note_and_gold_agree(path):
+    """Every gold fact must be findable in what the model gets, or the eval would punish the model for our mistake."""
+    note = load_note(path)
+    story = load_story(ROOT / "evals" / "stories" / f"{note.story_key}.md")
+    gold = json.loads(path.with_suffix(".gold.json").read_text(encoding="utf-8"))
+    text, story_text = note.text.lower(), (path.parents[1] / "stories" / f"{note.story_key}.md").read_text(encoding="utf-8").lower()
+    assert gold["criterion_id"] in {None} | {ac.id for ac in story.acceptance_criteria}
+    assert all(f.lower() in text for f in gold["note_facts"] + gold["environment_facts"])
+    assert all(f.lower() in f"{story_text} {note.failed_test_case.lower()} {text}" for f in gold["expected_facts"])

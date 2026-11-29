@@ -1,0 +1,16 @@
+{
+  "reviewed": false,
+  "criterion_id": "AC3",
+  "expected_facts": [
+    "one coupon"
+  ],
+  "note_facts": [
+    "SAVE10",
+    "WELCOME5",
+    "$71.50"
+  ],
+  "environment_facts": [
+    "Firefox",
+    "QA"
+  ]
+}
