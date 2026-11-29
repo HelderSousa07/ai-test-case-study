@@ -4,6 +4,7 @@ import json
 import re
 from collections.abc import Callable
 from pathlib import Path
+from typing import TypeVar
 
 from pydantic import ValidationError
 
@@ -11,6 +12,7 @@ from .models import TestCaseList, UserStory
 from .wiki import Embedder, search
 
 LLM = Callable[[str], str]  # prompt in, raw text out
+T = TypeVar("T")
 Context = dict[str, list[dict]]  # criterion id -> wiki chunks, best first
 DEFAULT_PROMPT = Path(__file__).parent / "prompts" / "v2.md"
 LANGUAGES = {"en": "English", "pt": "Brazilian Portuguese"}
@@ -41,10 +43,13 @@ def build_prompt(
     )
 
 
+def unfence(raw: str) -> str:
+    """Models often wrap JSON in ```json fences even when told not to."""
+    return re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", raw)
+
+
 def parse_output(raw: str, story: UserStory) -> TestCaseList:
-    # Models often wrap JSON in ```json fences even when told not to.
-    text = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", raw)
-    cases = TestCaseList.model_validate_json(text)
+    cases = TestCaseList.model_validate_json(unfence(raw))
     known = {ac.id for ac in story.acceptance_criteria}
     unknown = sorted({c.criterion_id for c in cases.test_cases} - known)
     if unknown:
@@ -63,14 +68,14 @@ def resolve_prompt(name: str | Path) -> Path:
     return bundled
 
 
-def _ask(prompt: str, story: UserStory, llm: LLM) -> TestCaseList:
-    """Calls the LLM; if the answer is invalid, retries once telling it what was wrong."""
+def ask(prompt: str, parse: Callable[[str], T], llm: LLM) -> T:
+    """Calls the LLM; if parse rejects the answer, retries once telling it what was wrong."""
     try:
-        return parse_output(llm(prompt), story)
+        return parse(llm(prompt))
     except (ValidationError, ValueError) as error:
         retry = f"{prompt}\n\nYour previous answer was invalid:\n{error}\nAnswer again with valid JSON only."
     try:
-        return parse_output(llm(retry), story)
+        return parse(llm(retry))
     except (ValidationError, ValueError) as error:
         raise ValueError(f"LLM output still invalid after one retry: {error}") from error
 
@@ -78,7 +83,7 @@ def _ask(prompt: str, story: UserStory, llm: LLM) -> TestCaseList:
 def generate(
     story: UserStory, context: Context, llm: LLM, language: str = "en", template: Path = DEFAULT_PROMPT
 ) -> TestCaseList:
-    return _ask(build_prompt(story, context, language, template), story, llm)
+    return ask(build_prompt(story, context, language, template), lambda raw: parse_output(raw, story), llm)
 
 
 def _gherkin(title: str, when: str, then: str) -> str:

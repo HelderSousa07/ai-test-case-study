@@ -3,7 +3,7 @@
 import csv
 import io
 
-from .models import TestCaseList, UserStory
+from .models import BugReport, TestCaseList, UserStory
 
 def _case_id(n: int) -> str:
     return f"TC-{n:03d}"
@@ -47,3 +47,41 @@ def to_csv(story: UserStory, cases: TestCaseList) -> str:
 
 
 FORMATS = {"json": to_json, "md": to_markdown, "csv": to_csv}
+
+
+def bug_to_json(story: UserStory, bug: BugReport) -> str:
+    return bug.model_dump_json(indent=2) + "\n"
+
+
+# shortcut: section labels stay English, as in to_markdown.
+def bug_to_markdown(story: UserStory, bug: BugReport) -> str:
+    lines = [
+        f"# {bug.title}",
+        "",
+        f"- **Story:** {' '.join(filter(None, [story.key, story.title]))}",
+        f"- **Violated criterion:** {bug.criterion_id or 'none'}",
+        f"- **Environment:** {bug.environment}",
+        "",
+        "## Description",
+        "",
+        bug.description,
+        "",
+        "## Steps to reproduce",
+        "",
+        *[f"{n}. {step}" for n, step in enumerate(bug.steps, 1)],
+        "",
+        "## Expected result",
+        "",
+        bug.expected_result,
+        "",
+        "## Actual result",
+        "",
+        bug.actual_result,
+        "",
+    ]
+    if bug.attachments:
+        lines += ["## Attachments", "", *[f"- {a}" for a in bug.attachments], ""]
+    return "\n".join(lines)
+
+
+BUG_FORMATS = {"json": bug_to_json, "md": bug_to_markdown}

@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 
-from . import evaluate, export, generate, llm, wiki
+from . import bug, evaluate, export, generate, llm, wiki
 from .story import load_story
 
 
@@ -25,6 +25,15 @@ def main(argv: list[str] | None = None) -> None:
     gen.add_argument("--format", default="json", choices=list(export.FORMATS), help="output format (default: json)")
     gen.add_argument("--prompt", default="v2", help="bundled prompt name (no-wiki, v1, v2) or a file path (default: v2)")
     gen.add_argument("--out", help="file to write; prints to the screen when omitted")
+
+    bg = commands.add_parser("bug", help="Turn a QA's free-text bug note (.md) into a structured bug report.")
+    bg.add_argument("note", help="path to the bug note; its first line is 'Story: KEY-1'")
+    bg.add_argument("--stories", default="evals/stories", help="folder with the <KEY>.md stories (default: evals/stories)")
+    bg.add_argument("--model", default="mock", help="mock (default, no API key) or provider/name, as in generate")
+    bg.add_argument("--lang", default="en", choices=sorted(generate.LANGUAGES), help="bug report language")
+    bg.add_argument("--format", default="md", choices=list(export.BUG_FORMATS), help="output format (default: md)")
+    bg.add_argument("--prompt", default="bug-v1", help="bundled prompt name (bug-note-only, bug-v1) or a file path (default: bug-v1)")
+    bg.add_argument("--out", help="file to write, for the QA to review and edit; prints to the screen when omitted")
 
     ev = commands.add_parser("evaluate", help="Score prompts and models on the eval stories; writes a Markdown report.")
     ev.add_argument("--stories", default="evals/stories", help="folder with <KEY>.md + <KEY>.gold.json")
@@ -59,6 +68,18 @@ def run(args: argparse.Namespace) -> None:
             # BOM only for the CSV, so Excel shows accents.
             Path(args.out).write_text(text, encoding="utf-8-sig" if args.format == "csv" else "utf-8", newline="")
             print(f"Wrote {len(cases.test_cases)} test cases to {args.out}")
+    elif args.command == "bug":
+        llm.load_dotenv()
+        note = bug.load_note(args.note)
+        story = load_story(Path(args.stories) / f"{note.story_key}.md")
+        call = llm.make_llm(args.model) if args.model != "mock" else bug.mock_llm(note, story)
+        report = bug.generate(note, story, call, args.lang, generate.resolve_prompt(args.prompt))
+        text = export.BUG_FORMATS[args.format](story, report)
+        if not args.out:
+            print(text, end="")
+        else:
+            Path(args.out).write_text(text, encoding="utf-8")
+            print(f"Wrote bug report to {args.out}; review and edit it before opening the bug")
     elif args.command == "evaluate":
         llm.load_dotenv()
         prompts = [generate.resolve_prompt(p) for p in args.prompt]
