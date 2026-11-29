@@ -100,6 +100,8 @@ Test cases fail, and then a QA writes the bug. In practice the QA types what hap
 
 The note is crossed with the **user story** and the **test case that failed**. The comparison is the same as in part 1: the note alone (as when a QA pastes it into a chat) against the note with that context.
 
+![bug demo](docs/bug-demo.gif)
+
 **The QA's note (in Portuguese, as written):**
 
 ```text

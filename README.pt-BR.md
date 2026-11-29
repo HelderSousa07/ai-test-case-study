@@ -100,6 +100,8 @@ Casos de teste falham, e aí a QA escreve o bug. Na prática, ela digita o que a
 
 O relato é cruzado com a **história** e com o **caso de teste que falhou**. A comparação é a mesma da parte 1: só o relato (como quando a QA cola num chat) contra o relato com esse contexto.
 
+![bug demo](docs/bug-demo.gif)
+
 **O relato da QA (em português, do jeito que foi escrito):**
 
 ```text

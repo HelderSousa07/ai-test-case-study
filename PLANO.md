@@ -25,7 +25,6 @@ Estudo de caso de uma melhoria de processo de QA com IA: gerar casos de teste a 
 - Revisar o gabarito das 5 histórias (`"reviewed": true`).
 - Unir casos quase duplicados (o v2 gera 4% em média, 22% no SHOP-31).
 - Parte 2: refazer `evaluate-bugs` no Gemini quando a cota gratuita renovar (5 dos 8 relatos com bug-v1 deram HTTP 429 em 2026-11-28).
-- Parte 2: gravar o GIF do comando `bug` (roteiro na conversa) e colocar no README.
 
 ## Parte 2: do relato do QA ao bug estruturado
 
