@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from ai_test_case_study import bug, cli, generate
+from ai_test_case_study import bug, cli, evaluate, generate
 from ai_test_case_study.bug import load_note, parse_note
 from ai_test_case_study.models import BugReport
 from ai_test_case_study.story import load_story
@@ -127,3 +127,35 @@ def test_eval_note_and_gold_agree(path):
     assert gold["criterion_id"] in {None} | {ac.id for ac in story.acceptance_criteria}
     assert all(f.lower() in text for f in gold["note_facts"] + gold["environment_facts"])
     assert all(f.lower() in f"{story_text} {note.failed_test_case.lower()} {text}" for f in gold["expected_facts"])
+
+
+def test_score_bug_rewards_facts_and_flags_invented_values():
+    note, gold = load_note(NOTE), {"criterion_id": "AC2", "expected_facts": ["This coupon has expired"],
+                                   "note_facts": ["SUMMER10", "Coupon applied"], "environment_facts": ["Chrome 131"]}  # fmt: skip
+    good = BugReport.model_validate(report(
+        environment="Chrome 131 on Windows", steps=["Apply SUMMER10 with 2 items"],
+        expected_result='"This coupon has expired" is shown', actual_result='"Coupon applied" and 10% off'))  # fmt: skip
+    scores = evaluate.score_bug(note, STORY, gold, good, calls=1)
+    assert scores | {"cases": 1} == {"valid": 1.0, "first_try": 1.0, "criterion": 1.0, "expected": 1.0, "kept": 1.0,
+                                     "environment": 1.0, "invented": 0.0, "cases": 1}  # fmt: skip
+    made_up = good.model_copy(update={"environment": "Not informed", "actual_result": '"Coupon applied", total $29.99'})
+    scores = evaluate.score_bug(note, STORY, gold, made_up, calls=2)
+    assert scores["invented"] == pytest.approx(1 / 3) and scores["environment"] == 0.0 and scores["first_try"] == 0.0
+    assert evaluate.score_bug(note, STORY, gold, None, calls=2)["invented"] == 1.0  # invalid output is the worst
+
+
+def test_score_bug_wants_not_informed_when_the_note_has_no_environment():
+    gold = {"criterion_id": None, "expected_facts": [], "note_facts": [], "environment_facts": []}
+    note = parse_note("Story: SHOP-12\nclicked buy")
+    assert evaluate.score_bug(note, STORY, gold, BugReport.model_validate(report()), 1)["environment"] == 1.0
+    guessed = BugReport.model_validate(report(environment="Chrome"))
+    assert evaluate.score_bug(note, STORY, gold, guessed, 1)["environment"] == 0.0
+
+
+def test_cli_evaluate_bugs_end_to_end(tmp_path):
+    out = tmp_path / "bugs.md"
+    cli.main(["evaluate-bugs", "--bugs", str(ROOT / "evals" / "bugs"), "--stories", str(ROOT / "evals" / "stories"),
+              "--out", str(out)])  # fmt: skip
+    text = out.read_text(encoding="utf-8")
+    assert "| bug-note-only | mock |" in text and "| bug-v1 | mock |" in text and "Invented values" in text
+    assert "gold not reviewed" not in text and text.count("| mock | SHOP-") == 16  # 2 prompts x 8 notes

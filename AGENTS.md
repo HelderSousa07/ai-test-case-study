@@ -4,7 +4,7 @@ Plan and decisions: `PLANO.md`.
 
 ## Commands
 - `uv sync` installs; `uv run pytest` runs the tests (must pass before every commit).
-- `uv run ai-test-case-study bug <note.md> --model gemini/gemini-3.5-flash` structures a QA's bug note (no ingest needed).
+- `uv run ai-test-case-study bug <note.md> --model gemini/gemini-3.5-flash` structures a QA's bug note (no ingest needed); `evaluate-bugs --models mock gemini/gemini-3.5-flash --out evals/bug-report.md` compares `bug-note-only` with `bug-v1`.
 - `uv run ai-test-case-study ingest`, then `generate <story.md>` or `evaluate --prompt v1 v2 --models mock gemini/gemini-3.5-flash --out evals/report.md`.
 
 ## Layout

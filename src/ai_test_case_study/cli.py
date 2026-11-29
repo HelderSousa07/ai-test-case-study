@@ -43,6 +43,13 @@ def main(argv: list[str] | None = None) -> None:
     ev.add_argument("--db", default=wiki.DEFAULT_DB, help=f"Qdrant folder (default: {wiki.DEFAULT_DB})")
     ev.add_argument("--out", help="report file; prints to the screen when omitted")
 
+    eb = commands.add_parser("evaluate-bugs", help="Score bug prompts and models on the eval bug notes; writes a Markdown report.")
+    eb.add_argument("--bugs", default="evals/bugs", help="folder with <ID>.md bug notes + <ID>.gold.json")
+    eb.add_argument("--stories", default="evals/stories", help="folder with the <KEY>.md stories (default: evals/stories)")
+    eb.add_argument("--prompt", nargs="+", default=["bug-note-only", "bug-v1"], help="one or more prompts (default: both)")
+    eb.add_argument("--models", nargs="+", default=["mock"], help="one or more models (default: mock)")
+    eb.add_argument("--out", help="report file; prints to the screen when omitted")
+
     args = parser.parse_args(argv)
     try:
         run(args)
@@ -93,12 +100,22 @@ def run(args: argparse.Namespace) -> None:
             return real[model] if model in real else generate.mock_llm(story, context)
 
         rows = evaluate.run(suite, contexts, prompts, args.models, make, wiki_ids)
-        text = evaluate.report(rows, suite)
-        if args.out:
-            Path(args.out).write_text(text, encoding="utf-8")
-            print(f"Wrote report for {len(rows)} runs to {args.out}")
-        else:
-            print(text, end="")
+        _write_report(evaluate.report(rows, suite), args.out, len(rows))
+    elif args.command == "evaluate-bugs":
+        llm.load_dotenv()
+        prompts = [generate.resolve_prompt(p) for p in args.prompt]
+        real = {m: llm.make_llm(m) for m in args.models if m != "mock"}  # checks every key before any call
+        suite = evaluate.load_bug_suite(args.bugs, args.stories)
+        rows = evaluate.run_bugs(suite, prompts, args.models, lambda m, note, story: real.get(m) or bug.mock_llm(note, story))
+        _write_report(evaluate.bug_report(rows, suite), args.out, len(rows))
+
+
+def _write_report(text: str, out: str | None, runs: int) -> None:
+    if out:
+        Path(out).write_text(text, encoding="utf-8")
+        print(f"Wrote report for {runs} runs to {out}")
+    else:
+        print(text, end="")
 
 
 if __name__ == "__main__":
