@@ -6,6 +6,8 @@ Muitas QAs já pedem casos de teste a uma IA: colam a história de usuário, esc
 
 Este estudo de caso mede o que muda quando a história é **cruzada com a documentação do produto** (RAG: cada critério de aceitação busca na wiki antes). Roda sobre o ShopDemo, uma loja online fictícia, para que qualquer pessoa possa reproduzir e adaptar ao próprio time. A IA rascunha; uma QA ainda revisa cada caso antes de ele ser usado.
 
+A [parte 2](#parte-2-do-relato-da-qa-ao-bug-estruturado) dá o passo seguinte: quando um caso falha, transforma o relato livre da QA num bug estruturado, ligado ao critério que ele quebra.
+
 ![demo](docs/demo.gif)
 
 ## O problema: casos genéricos
@@ -92,6 +94,54 @@ O que este estudo ensinou, de um jeito que dá para aplicar com qualquer ferrame
 - **Comece com um gabarito pequeno e meça a linha de base.** Cinco histórias, cada uma com as seções e os fatos que uma boa suíte deve conter, bastaram para comparar "só a história" com "história + wiki". Métricas determinísticas são baratas, repetíveis e rodam no CI sem chave de API.
 - **Métrica não substitui quem revisa.** Em uma execução, o modelo esperou que o imposto continuasse igual depois de um desconto. A regra do imposto fica em outra página da wiki, a busca não a trouxe e nenhuma métrica apontou o erro. A IA rascunha; a QA decide.
 
+## Parte 2: do relato da QA ao bug estruturado
+
+Casos de teste falham, e aí a QA escreve o bug. Na prática, ela digita o que aconteceu com as próprias palavras: passos fora de ordem, um log colado no meio, às vezes em outra língua. A parte 2 transforma esse relato nos campos que um bug do Jira pede (título, descrição, ambiente, passos, resultado esperado, resultado obtido) e liga o bug ao critério de aceite que ele quebra. A QA revisa e edita o rascunho antes de abrir o bug.
+
+O relato é cruzado com a **história** e com o **caso de teste que falhou**. A comparação é a mesma da parte 1: só o relato (como quando a QA cola num chat) contra o relato com esse contexto.
+
+**O relato da QA (em português, do jeito que foi escrito):**
+
+```text
+Story: SHOP-20
+
+a conta nao bloqueia. usei qa.lock@shopdemo.test e errei a senha 7 vezes seguidas, na 6a e na 7a continuou
+aparecendo "Invalid email or password" e na 8a tentativa com a senha certa entrou normal.
+o log do backend mostra failed_attempts=7 locked=false
+safari no iphone 15, ios 18
+```
+
+As duas versões mantiveram os passos, o email, a linha de log e o ambiente. A diferença está no resultado esperado:
+
+| | Critério violado | Resultado esperado |
+|---|---|---|
+| Só o relato | nenhum | "After the seventh failed login attempt the account should be locked" |
+| Relato + história + caso que falhou | AC2 | "Too many attempts. Try again in 15 minutes" |
+
+O primeiro parece certo e está errado: a ShopDemo bloqueia a conta depois de **5** tentativas. Quem ler esse bug vai testar o limite errado.
+
+### Resultados
+
+Oito relatos bagunçados sobre as cinco histórias (um em português, um sem ambiente, um que não cai em nenhum critério), 2026-11-28. Relatórios completos: [`evals/bug-report.md`](evals/bug-report.md) (Gemini e mock) e [`evals/bug-report-groq.md`](evals/bug-report-groq.md).
+
+| Prompt | Modelo | Relatos avaliados | Critério certo | Fatos do resultado esperado | Fatos do relato mantidos | Ambiente certo | Valores inventados |
+|---|---|---|---|---|---|---|---|
+| só o relato | gemini-3.5-flash | 8 / 8 | 12% | 50% | 100% | 100% | 0% |
+| só o relato | gpt-oss-120b (Groq) | 8 / 8 | 12% | 62% | 100% | 100% | 0% |
+| relato + história + caso | gemini-3.5-flash | 3 / 8 (acabou a cota gratuita) | 100% | 100% | 100% | 100% | 0% |
+| relato + história + caso | gpt-oss-120b (Groq) | 8 / 8 | 100% | 100% | 100% | 100% | 0% |
+
+- **Estruturar o relato é a parte fácil.** Os dois modelos, com ou sem contexto, mantiveram todo código, mensagem e linha de log, preencheram o ambiente só com o que a QA escreveu ("Not informed" quando ela não escreveu nada) e não inventaram valores. O risco em torno do qual montamos a avaliação não apareceu neste conjunto.
+- **O contexto decide se o bug está certo.** Sem a história, o bug não aponta o critério quebrado (os 12% são o único relato que não cai em nenhum) e metade dos resultados esperados são chutes sobre a regra.
+- Os 50-62% sem contexto são generosos: em três relatos o fato esperado já estava no próprio relato (a QA perguntou "max is 10 per product right?").
+
+```bash
+uv run ai-test-case-study bug evals/bugs/SHOP-20-B1.md --model groq/openai/gpt-oss-120b --out bug.md
+uv run ai-test-case-study evaluate-bugs --models groq/openai/gpt-oss-120b --out evals/bug-report-groq.md
+```
+
+O relato começa com `Story: <KEY>` e depois vem o texto livre; `## Failed test case` e `## Attachments` são opcionais. No trabalho esse fluxo também cria o bug no Jira, liga à task e falha o caso no Zephyr; aqui ele para no arquivo que a QA revisa.
+
 ## Experimente
 
 Precisa do [uv](https://docs.astral.sh/uv/). Sem chave de API: o modelo simulado roda o fluxo inteiro.
@@ -146,9 +196,10 @@ A mesma saída sempre recebe a mesma nota. Erros de API (queda, cota) aparecem �
 
 ```
 src/ai_test_case_study/          leitura da história, índice da wiki, geração, clientes de IA, exportação, avaliação, CLI
-src/ai_test_case_study/prompts/  prompts: no-wiki (linha de base só com a história), v1, v2
+src/ai_test_case_study/prompts/  prompts: no-wiki (linha de base só com a história), v1, v2; bug-note-only, bug-v1
 wiki/                            wiki do ShopDemo (8 páginas)
 evals/stories/                   histórias da avaliação + gabarito
+evals/bugs/                      relatos de bug da avaliação + gabarito (parte 2)
 tests/                           pytest (sem rede; embedder e APIs falsos)
 ```
 

@@ -6,6 +6,8 @@ Many QAs already ask an LLM for test cases: paste the user story, add a good pro
 
 This case study measures what changes when the story is **crossed with the product documentation** (RAG: each acceptance criterion searches the wiki first). It runs on ShopDemo, a fictional online store, so anyone can reproduce it and adapt it to their own team. The AI drafts; a QA still reviews every case before it is used.
 
+[Part 2](#part-2-from-a-qas-bug-note-to-a-structured-bug) takes the next step: when a case fails, it turns the QA's free-text note into a structured bug linked to the criterion it breaks.
+
 ![demo](docs/demo.gif)
 
 ## The problem: generic cases
@@ -92,6 +94,54 @@ What this study taught, in a form you can apply with any tool:
 - **Start with a small gold set, and measure the baseline.** Five stories, each with the sections and facts a good suite should contain, were enough to compare "story only" with "story + wiki". Deterministic metrics are cheap, repeatable, and run in CI without an API key.
 - **Metrics do not replace the reviewer.** In one run the model expected the tax to stay the same after a discount. The tax rule lives on another wiki page, the search did not bring it, and no metric flagged it. The AI drafts; the QA decides.
 
+## Part 2: from a QA's bug note to a structured bug
+
+Test cases fail, and then a QA writes the bug. In practice the QA types what happened in their own words: the steps out of order, a log pasted in the middle, sometimes in another language. Part 2 turns that note into the fields a Jira bug asks for (title, description, environment, steps, expected result, actual result) and links it to the acceptance criterion it breaks. The QA reviews and edits the draft before opening the bug.
+
+The note is crossed with the **user story** and the **test case that failed**. The comparison is the same as in part 1: the note alone (as when a QA pastes it into a chat) against the note with that context.
+
+**The QA's note (in Portuguese, as written):**
+
+```text
+Story: SHOP-20
+
+a conta nao bloqueia. usei qa.lock@shopdemo.test e errei a senha 7 vezes seguidas, na 6a e na 7a continuou
+aparecendo "Invalid email or password" e na 8a tentativa com a senha certa entrou normal.
+o log do backend mostra failed_attempts=7 locked=false
+safari no iphone 15, ios 18
+```
+
+Both versions kept the steps, the email, the log line and the environment. The difference is the expected result:
+
+| | Violated criterion | Expected result |
+|---|---|---|
+| Note only | none | "After the seventh failed login attempt the account should be locked" |
+| Note + story + failed test case | AC2 | "Too many attempts. Try again in 15 minutes" |
+
+The first one sounds right and is wrong: ShopDemo locks the account after **5** attempts. A developer reading that bug would test the wrong limit.
+
+### Results
+
+Eight messy notes over the five stories (one in Portuguese, one without an environment, one that matches no criterion), 2026-11-28. Full reports: [`evals/bug-report.md`](evals/bug-report.md) (Gemini and mock) and [`evals/bug-report-groq.md`](evals/bug-report-groq.md).
+
+| Prompt | Model | Notes scored | Right criterion | Expected result facts | Note facts kept | Environment right | Invented values |
+|---|---|---|---|---|---|---|---|
+| note only | gemini-3.5-flash | 8 / 8 | 12% | 50% | 100% | 100% | 0% |
+| note only | gpt-oss-120b (Groq) | 8 / 8 | 12% | 62% | 100% | 100% | 0% |
+| note + story + test case | gemini-3.5-flash | 3 / 8 (free quota ran out) | 100% | 100% | 100% | 100% | 0% |
+| note + story + test case | gpt-oss-120b (Groq) | 8 / 8 | 100% | 100% | 100% | 100% | 0% |
+
+- **Structuring a note is the easy part.** Both models, with or without context, kept every code, message and log line, filled the environment only with what the QA wrote ("Not informed" when nothing was written), and invented no values. The risk we built the eval around did not show up on this set.
+- **The context decides whether the bug is right.** Without the story, the bug cannot point to the broken criterion (the 12% is the one note that matches none), and half of the expected results are guesses about the rule.
+- The 50-62% without context is generous: in three notes the expected fact was already in the note (the QA asked "max is 10 per product right?").
+
+```bash
+uv run ai-test-case-study bug evals/bugs/SHOP-20-B1.md --model groq/openai/gpt-oss-120b --out bug.md
+uv run ai-test-case-study evaluate-bugs --models groq/openai/gpt-oss-120b --out evals/bug-report-groq.md
+```
+
+A note starts with `Story: <KEY>`, then the free text; `## Failed test case` and `## Attachments` are optional. At work this flow also creates the bug in Jira, links it to the task and fails the test case in Zephyr; here it stops at the file the QA reviews.
+
 ## Try it
 
 Needs [uv](https://docs.astral.sh/uv/). No API key: the mock model runs the whole pipeline.
@@ -146,9 +196,10 @@ The same output always gets the same score. API errors (outage, quota) are repor
 
 ```
 src/ai_test_case_study/          story parser, wiki index, generation, LLM clients, exporters, eval, CLI
-src/ai_test_case_study/prompts/  prompts: no-wiki (story-only baseline), v1, v2
+src/ai_test_case_study/prompts/  prompts: no-wiki (story-only baseline), v1, v2; bug-note-only, bug-v1
 wiki/                            ShopDemo wiki (8 pages)
 evals/stories/                   eval stories + gold
+evals/bugs/                      eval bug notes + gold (part 2)
 tests/                           pytest (no network; fake embedder and fake APIs)
 ```
 
